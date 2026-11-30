@@ -51,13 +51,6 @@ void _MAPFSAT_ISolver::PrintSolveDetails(int time_left)
 	cout << endl;
 };
 
-void _MAPFSAT_ISolver::ResetCNFPrintable()
-{
-	cnf_printable.str("");	// clear() alone only resets the stream flags
-	cnf_printable.clear();
-	cnf_printable_offset = nr_clauses;
-}
-
 /********************************/
 // MARK: solving MAPF
 /********************************/
@@ -153,8 +146,17 @@ int _MAPFSAT_ISolver::Solve(int ags, int input_delta, bool oneshot, bool keep)
 		ReleaseSolver();
 		ResetCNFPrintable();
 		first_try = true;
-		nr_vars = 1;	// new solver, number variables from 1 again
 		delta++;
+
+		// keep track only of the last formula size 
+		// on the contrary, building/solving time is cumulative
+		nr_vars = 1;
+		nr_clauses = 0;
+		nr_clauses_move = 0;
+		nr_clauses_dupli = 0;
+		nr_clauses_conflict = 0;
+		nr_clauses_soc = 0;
+		nr_clauses_unit = 0;
 
 		/*if (res == 0 && lazy_const == 2 && !conflicts_present) // if there are no more conflicts, return success
 			return 0;
@@ -1481,6 +1483,13 @@ void _MAPFSAT_ISolver::GenerateConflicts()
 /****************************/
 // MARK: cleanup functions
 /****************************/
+
+void _MAPFSAT_ISolver::ResetCNFPrintable()
+{
+	cnf_printable.str("");	// clear() alone only resets the stream flags
+	cnf_printable.clear();
+	cnf_printable_offset = nr_clauses;
+}
 
 bool _MAPFSAT_ISolver::TimesUp(	std::chrono::time_point<std::chrono::high_resolution_clock> start_time,
 						std::chrono::time_point<std::chrono::high_resolution_clock> current_time,

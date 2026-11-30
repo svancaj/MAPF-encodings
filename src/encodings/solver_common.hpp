@@ -1,7 +1,7 @@
 #ifndef _solver_common_h_INCLUDED
 #define _solver_common_h_INCLUDED
 
-#include <unistd.h>
+//#include <unistd.h>
 #include <chrono>
 #include <thread>
 #include <unordered_map>
@@ -116,7 +116,6 @@ protected:
 
 	// before solving
 	void PrintSolveDetails(int);
-	void ResetCNFPrintable();
 
 	// virtual encoding to be used
 	virtual int CreateFormula(int) = 0;
@@ -175,6 +174,7 @@ protected:
 	void GenerateConflicts();
 
 	// cleanup functions
+	void ResetCNFPrintable();
 	bool TimesUp(std::chrono::time_point<std::chrono::high_resolution_clock>, std::chrono::time_point<std::chrono::high_resolution_clock>, int);
 	void CleanUp();
 };
