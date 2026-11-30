@@ -1328,7 +1328,7 @@ int _MAPFSAT_ISolver::InvokeSolver(int timelimit)
 		std::ofstream out(cnf_file);
 		if (out.is_open())
 		{
-			out << "p cnf " << nr_vars-1 << " " << nr_clauses - cnf_printable_offset << endl;
+			out << "p cnf " << nr_vars-1 << " " << nr_clauses << endl;
 			out << cnf_printable.str() << endl;
 			out.close();
 		}
@@ -1488,7 +1488,6 @@ void _MAPFSAT_ISolver::ResetCNFPrintable()
 {
 	cnf_printable.str("");	// clear() alone only resets the stream flags
 	cnf_printable.clear();
-	cnf_printable_offset = nr_clauses;
 }
 
 bool _MAPFSAT_ISolver::TimesUp(	std::chrono::time_point<std::chrono::high_resolution_clock> start_time,

@@ -1,7 +1,6 @@
 #ifndef _solver_common_h_INCLUDED
 #define _solver_common_h_INCLUDED
 
-//#include <unistd.h>
 #include <chrono>
 #include <thread>
 #include <unordered_map>
@@ -84,7 +83,6 @@ protected:
 	int delta;
 	int max_timestep;
 	std::stringstream cnf_printable;
-	long long cnf_printable_offset; // nr_clauses when cnf_printable was last reset
 
 	_MAPFSAT_TEGAgent** at;
 	_MAPFSAT_TEGAgent*** pass;
