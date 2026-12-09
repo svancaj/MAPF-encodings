@@ -388,12 +388,18 @@ int _MAPFSAT_SMT::InvokeSolverImplementation(int timelimit)
 
 		for (int a = 0; a < agents; a++)
 		{
+			if (variables == 2)
+			{
+				plan[a] = GetPathPass(eval, a);
+				continue;
+			}
+
 			int v = inst->map[inst->agents[a].start.x][inst->agents[a].start.y];
 			plan[a][0] = v;
 
 			for (int t = 1; t < max_timestep; t++)
 			{
-				v = GetNextVertex(eval, a, v, t);
+				v = GetNextVertex(eval, v, t);
 				plan[a][t] = v;
 			}
 		}
@@ -419,31 +425,10 @@ int _MAPFSAT_SMT::VarToID(int var, bool duplicate, int& freshID, unordered_map<i
 	return dict[var];
 }
 
-int _MAPFSAT_SMT::GetNextVertex(vector<bool>& eval, int a, int v, int t)
+int _MAPFSAT_SMT::GetNextVertex(vector<bool>& eval, int v, int t)
 {
 	if (v == -1)
 		return -1;
-
-	if (variables == 2) // decide using pass, ghost agents can create swapping conflicts
-	{
-		int leave_t = t-1;
-		for (int dir = 0; dir < 5; dir++)
-		{
-			if (!inst->HasNeighbor(v,dir))
-				continue;
-			int u = inst->GetNeighbor(v, dir);
-			if (pass[a][v][dir].first_variable == 0)
-				continue;
-			if (pass[a][v][dir].first_timestep > leave_t || pass[a][v][dir].last_timestep < leave_t)
-				continue;
-
-			int pass_var = pass[a][v][dir].first_variable + (leave_t - pass[a][v][dir].first_timestep);
-			int at_var = at[a][u].first_variable + (t - at[a][u].first_timestep);		 // no need to check existence, it has to exists, since pass exists
-
-			if (eval[pass_var-1] && eval[at_var-1])
-				return u;
-		}
-	}
 
 	if (variables == 3) // decide using shift
 	{
@@ -470,4 +455,54 @@ int _MAPFSAT_SMT::GetNextVertex(vector<bool>& eval, int a, int v, int t)
 	// under SoC, agents that reached goal are no longer represented
 	// but still cause collisions using preprocessing
 	return -1;
+}
+
+// The reach constraint only guarantees a path from start to goal over true At and Pass edges;
+// other true edges may lead to dead ends, so search forward and trace the path back from the goal
+vector<int> _MAPFSAT_SMT::GetPathPass(vector<bool>& eval, int a)
+{
+	vector<int> path(max_timestep, -1);
+	int start = inst->map[inst->agents[a].start.x][inst->agents[a].start.y];
+	int goal = inst->map[inst->agents[a].goal.x][inst->agents[a].goal.y];
+	int goal_t = min(at[a][goal].last_timestep, max_timestep - 1);
+
+	// prev[t][v] = vertex at t-1 on a path from the start, -1 for the start, -2 if (v,t) is not reached
+	vector<vector<int> > prev(goal_t + 1, vector<int>(vertices, -2));
+	prev[0][start] = -1;
+
+	for (int t = 1; t <= goal_t; t++)
+	{
+		int leave_t = t-1;
+		for (int v = 0; v < vertices; v++)
+		{
+			if (prev[leave_t][v] == -2)
+				continue;
+			for (int dir = 0; dir < 5; dir++)
+			{
+				if (!inst->HasNeighbor(v,dir))
+					continue;
+				int u = inst->GetNeighbor(v, dir);
+				if (pass[a][v][dir].first_variable == 0)
+					continue;
+				if (pass[a][v][dir].first_timestep > leave_t || pass[a][v][dir].last_timestep < leave_t)
+					continue;
+				if (prev[t][u] != -2)
+					continue;
+
+				int pass_var = pass[a][v][dir].first_variable + (leave_t - pass[a][v][dir].first_timestep);
+				int at_var = at[a][u].first_variable + (t - at[a][u].first_timestep);		 // no need to check existence, it has to exists, since pass exists
+
+				if (eval[pass_var-1] && eval[at_var-1])
+					prev[t][u] = v;
+			}
+		}
+	}
+
+	if (prev[goal_t][goal] == -2)	// cannot happen if the reach constraint holds
+		return path;
+
+	for (int t = goal_t, v = goal; t >= 0; v = prev[t][v], t--)
+		path[t] = v;
+
+	return path;
 }

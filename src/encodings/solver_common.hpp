@@ -215,7 +215,8 @@ private:
 	int CreateMove_Graph_MonosatPass(int);
 	int CreateMove_Graph_MonosatShift(int);
 	int VarToID(int, bool, int&, std::unordered_map<int, int>&);
-	int GetNextVertex(std::vector<bool>&, int, int, int);
+	int GetNextVertex(std::vector<bool>&, int, int);
+	std::vector<int> GetPathPass(std::vector<bool>&, int);
 };
 
 #endif
