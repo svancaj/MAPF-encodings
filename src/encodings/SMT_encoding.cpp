@@ -390,17 +390,20 @@ int _MAPFSAT_SMT::InvokeSolverImplementation(int timelimit)
 		{
 			if (variables == 2)
 			{
-				plan[a] = GetPathPass(eval, a);
+				plan[a] = GetPath_Pass(eval, a);
 				continue;
 			}
 
-			int v = inst->map[inst->agents[a].start.x][inst->agents[a].start.y];
-			plan[a][0] = v;
-
-			for (int t = 1; t < max_timestep; t++)
+			if (variables == 3)
 			{
-				v = GetNextVertex(eval, v, t);
-				plan[a][t] = v;
+				int v = inst->map[inst->agents[a].start.x][inst->agents[a].start.y];
+				plan[a][0] = v;
+
+				for (int t = 1; t < max_timestep; t++)
+				{
+					v = GetNextVertex_Shift(eval, v, t);
+					plan[a][t] = v;
+				}
 			}
 		}
 
@@ -425,30 +428,27 @@ int _MAPFSAT_SMT::VarToID(int var, bool duplicate, int& freshID, unordered_map<i
 	return dict[var];
 }
 
-int _MAPFSAT_SMT::GetNextVertex(vector<bool>& eval, int v, int t)
+int _MAPFSAT_SMT::GetNextVertex_Shift(vector<bool>& eval, int v, int t)
 {
 	if (v == -1)
 		return -1;
 
-	if (variables == 3) // decide using shift
+	int leave_t = t-1;
+	for (int dir = 0; dir < 5; dir++)
 	{
-		int leave_t = t-1;
-		for (int dir = 0; dir < 5; dir++)
-		{
-			if (!inst->HasNeighbor(v,dir))
-				continue;
-			int u = inst->GetNeighbor(v, dir);
-			
-			size_t ind = find(shift[v][dir].timestep.begin(), shift[v][dir].timestep.end(), leave_t) - shift[v][dir].timestep.begin();
+		if (!inst->HasNeighbor(v,dir))
+			continue;
+		int u = inst->GetNeighbor(v, dir);
+		
+		size_t ind = find(shift[v][dir].timestep.begin(), shift[v][dir].timestep.end(), leave_t) - shift[v][dir].timestep.begin();
 
-			if (ind == shift[v][dir].timestep.size() || shift[v][dir].timestep[ind] != leave_t)
-				continue;
+		if (ind == shift[v][dir].timestep.size() || shift[v][dir].timestep[ind] != leave_t)
+			continue;
 
-			int shift_var = shift[v][dir].first_varaible + ind;
+		int shift_var = shift[v][dir].first_varaible + ind;
 
-			if (eval[shift_var-1])
-				return u;
-		}
+		if (eval[shift_var-1])
+			return u;
 	}
 
 	// there is no next vertex
@@ -459,7 +459,7 @@ int _MAPFSAT_SMT::GetNextVertex(vector<bool>& eval, int v, int t)
 
 // The reach constraint only guarantees a path from start to goal over true At and Pass edges;
 // other true edges may lead to dead ends, so search forward and trace the path back from the goal
-vector<int> _MAPFSAT_SMT::GetPathPass(vector<bool>& eval, int a)
+vector<int> _MAPFSAT_SMT::GetPath_Pass(vector<bool>& eval, int a)
 {
 	vector<int> path(max_timestep, -1);
 	int start = inst->map[inst->agents[a].start.x][inst->agents[a].start.y];
